@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Word Quest - Journey Through Time</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --purple-primary: #8B5CF6;
+            --blue-primary: #3B82F6;
+            --gold: #F59E0B;
+            --green-success: #10B981;
+            --red-error: #EF4444;
+            --dark-bg: #1F2937;
+            --card-bg: #374151;
+            --text-primary: #F9FAFB;
+            --text-secondary: #D1D5DB;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1F2937 0%, #111827 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Ad Banners */
+        .ad-banner-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #000;
+            padding: 5px;
+            text-align: center;
+            z-index: 1000;
+            border-bottom: 2px solid var(--purple-primary);
+        }
+
+        .ad-placeholder {
+            background: #1a1a1a;
+            color: #666;
+            padding: 10px;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .ad-label {
+            background: var(--gold);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        /* Main Game Container */
+        #game-container {
+            max-width: 480px;
+            margin: 70px auto 20px;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Header */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .header-item.center {
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .header-item .icon {
+            font-size: 20px;
+        }
+
+        .level-indicator {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--purple-primary), var(--blue-primary));
+            transition: width 0.3s ease;
+            border-radius: 10px;
+            width: 0%;
+        }
+
+        .progress-text {
+            display: block;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Crossword Grid */
+        .crossword-grid {
+            display: grid;
+            gap: 4px;
+            justify-content: center;
+            margin: 30px auto;
+            padding: 20px;
+            background: rgba(55, 65, 81, 0.5);
+            border-radius: 15px;
+            max-width: 400px;
+        }
+
+        .grid-cell {
+            width: 45px;
+            height: 45px;
+            background: var(--card-bg);
+            border: 2px solid var(--purple-primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .grid-cell.filled {
+            background: linear-gradient(135deg, var(--purple-primary), var(--blue-primary));
+            border-color: var(--gold);
+            animation: fillCell 0.3s ease;
+        }
+
+        .grid-cell.empty {
+            background: transparent;
+            border: none;
+        }
+
+        @keyframes fillCell {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Letter Circle */
+        #letter-circle-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 30px auto;
+            height: 380px;
+        }
+
+        #letter-circle {
+            display: block;
+            max-width: 100%;
+            touch-action: none;
+        }
+
+        .current-word {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 4px;
+            pointer-events: none;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            background: var(--card-bg);
+            border: 2px solid var(--purple-primary);
+            color: var(--text-primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            min-width: 100px;
+        }
+
+        .btn-action:hover {
+            background: var(--purple-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-action:active {
+            transform: translateY(0);
+        }
+
+        .btn-action .icon {
+            font-size: 24px;
+        }
+
+        .btn-action .cost {
+            font-size: 11px;
+            color: var(--gold);
+        }
+
+        /* Modals */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .modal-content.celebration {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .modal-content h2 {
+            font-size: 28px;
+            margin: 15px 0;
+            color: var(--gold);
+        }
+
+        .stars {
+            font-size: 48px;
+            animation: starPulse 1s ease infinite;
+        }
+
+        @keyframes starPulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 25px 0;
+            gap: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .rewards {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+
+        .reward-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .reward-item .icon {
+            font-size: 32px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn-primary, .btn-secondary, .btn-text {
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--purple-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #7C3AED;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--gold);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #D97706;
+            transform: translateY(-2px);
+        }
+
+        .btn-text {
+            background: transparent;
+            color: var(--text-secondary);
+            text-decoration: underline;
+        }
+
+        /* Ad Interstitial */
+        .ad-interstitial {
+            max-width: 600px;
+            background: #000;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .ad-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--card-bg);
+        }
+
+        .btn-skip {
+            background: var(--purple-primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-skip:disabled {
+            background: #6B7280;
+            cursor: not-allowed;
+        }
+
+        .ad-placeholder-large {
+            min-height: 400px;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            padding: 40px;
+        }
+
+        .ad-placeholder-medium {
+            min-height: 250px;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+
+        /* Reward Prompt */
+        .reward-prompt h3 {
+            color: var(--gold);
+            margin-bottom: 15px;
+        }
+
+        .reward-list {
+            list-style: none;
+            text-align: left;
+            margin: 20px 0;
+            font-size: 18px;
+        }
+
+        .reward-list li {
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 8px;
+        }
+
+        @keyframes fadeInOut {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            #game-container {
+                padding: 10px;
+            }
+
+            .grid-cell {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+
+            .action-buttons {
+                gap: 10px;
+            }
+
+            .btn-action {
+                min-width: 85px;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Banner Ad Placeholder -->
+    <div id="top-banner-ad" class="ad-banner-top">
+        <div class="ad-placeholder">
+            [Top Banner Ad 320x50]
+            <span class="ad-label">Advertisement</span>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div id="game-container">
+        <!-- Header -->
+        <header class="game-header">
+            <div class="header-item">
+                <span class="icon">⏱️</span>
+                <span id="timer">0:00</span>
+            </div>
+            <div class="header-item center">
+                <span id="current-era">Medieval Kingdom</span>
+                <div class="level-indicator">Level <span id="level-number">1</span></div>
+            </div>
+            <div class="header-item">
+                <span class="icon">💰</span>
+                <span id="coin-count">50</span>
+            </div>
+        </header>
+
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <span class="progress-text"><span id="words-found">0</span> / <span id="total-words">5</span> words</span>
+        </div>
+
+        <!-- Crossword Grid -->
+        <div id="crossword-grid" class="crossword-grid">
+            <!-- Grid will be generated dynamically -->
+        </div>
+
+        <!-- Letter Circle -->
+        <div id="letter-circle-container">
+            <canvas id="letter-circle" width="350" height="350"></canvas>
+            <div id="current-word" class="current-word"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button id="hint-btn" class="btn-action" title="Reveal a letter (10 coins)">
+                <span class="icon">💡</span>
+                <span class="label">Hint</span>
+                <span class="cost">10</span>
+            </button>
+            <button id="shuffle-btn" class="btn-action" title="Shuffle letters (Free)">
+                <span class="icon">🔀</span>
+                <span class="label">Shuffle</span>
+                <span class="cost">Free</span>
+            </button>
+            <button id="reveal-btn" class="btn-action" title="Reveal word (50 coins)">
+                <span class="icon">👁️</span>
+                <span class="label">Reveal</span>
+                <span class="cost">50</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Interstitial Ad Modal (Hidden) -->
+    <div id="interstitial-modal" class="modal">
+        <div class="modal-content ad-interstitial">
+            <div class="ad-header">
+                <span class="ad-label">Advertisement</span>
+                <button id="skip-ad-btn" class="btn-skip" disabled>
+                    Skip in <span id="ad-timer">5</span>s
+                </button>
+            </div>
+            <div class="ad-placeholder-large">
+                [Interstitial Ad Placeholder]
+                <p>Full Screen Ad Would Display Here</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Complete Modal (Hidden) -->
+    <div id="complete-modal" class="modal">
+        <div class="modal-content celebration">
+            <div class="stars">⭐⭐⭐</div>
+            <h2>Level Complete!</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">Time</span>
+                    <span class="stat-value" id="complete-time">2:34</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Words Found</span>
+                    <span class="stat-value"><span id="complete-words">5</span>/5</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Bonus Words</span>
+                    <span class="stat-value" id="bonus-words">3</span>
+                </div>
+            </div>
+            <div class="rewards">
+                <div class="reward-item">
+                    <span class="icon">💰</span>
+                    <span class="amount">+<span id="coins-earned">50</span></span>
+                </div>
+                <div class="reward-item">
+                    <span class="icon">⭐</span>
+                    <span class="amount">+<span id="xp-earned">100</span></span>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button id="next-level-btn" class="btn-primary">
+                    ▶️ Next Level
+                </button>
+                <button id="watch-reward-ad-btn" class="btn-secondary">
+                    📺 Watch Ad for 2× Coins
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reward Ad Modal (Hidden) -->
+    <div id="reward-ad-modal" class="modal">
+        <div class="modal-content reward-prompt">
+            <h3>🎁 Get Rewards!</h3>
+            <p>Watch a short video to receive:</p>
+            <ul class="reward-list">
+                <li>💰 100 Bonus Coins</li>
+                <li>💡 3 Free Hints</li>
+            </ul>
+            <div class="ad-placeholder-medium">
+                [Rewarded Video Ad]
+            </div>
+            <div class="modal-buttons">
+                <button id="start-reward-ad-btn" class="btn-primary">
+                    📺 Watch Now
+                </button>
+                <button id="cancel-reward-btn" class="btn-text">
+                    No Thanks
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
